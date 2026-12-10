@@ -2,7 +2,7 @@ package batch
 
 import org.apache.spark.sql.SparkSession
 
-class SparkSessionProvider {
+object SparkSessionProvider {
 
   def createSparkSession():SparkSession={
    SparkSession.builder().appName("HalalLens batch analytics")
