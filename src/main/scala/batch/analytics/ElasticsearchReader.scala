@@ -2,7 +2,7 @@ package batch.analytics
 
 import org.apache.spark.sql.{DataFrame, SparkSession}
 
-class ElasticsearchReader {
+object ElasticsearchReader {
 
   def readProducts(spark:SparkSession):DataFrame={
     spark.read.format("elasticsearch")
