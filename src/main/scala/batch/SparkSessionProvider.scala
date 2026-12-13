@@ -5,8 +5,12 @@ import org.apache.spark.sql.SparkSession
 object SparkSessionProvider {
 
   def createSparkSession():SparkSession={
-   SparkSession.builder().appName("HalalLens batch analytics")
-     .master("local[*]").config("spark.sql.shuffle.partitions", "4")
+   val spark=SparkSession.builder().appName(BatchConfig.appName)
+     .master(BatchConfig.master).config("spark.sql.shuffle.partitions", BatchConfig.shufflePartitions)
+      .config("spark.ui.enabled", "false")
      .getOrCreate()
+
+    spark.sparkContext.setLogLevel("WARN")
+    spark
   }
 }
