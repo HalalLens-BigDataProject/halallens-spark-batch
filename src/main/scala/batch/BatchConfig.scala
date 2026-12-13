@@ -12,6 +12,7 @@ object BatchConfig {
   val elasticsearchPort: String = env("ES_PORT", "9200")
   val productsIndex: String = env("ES_PRODUCTS_INDEX", "products-v5")
   val knowledgeBaseIndex: String = env("ES_KNOWLEDGE_BASE_INDEX", "knowledge-base-v5")
+  val insightsIndex: String = env("ES_INSIGHTS_INDEX", "batch-insights")
 
   /** Only the fields the analytics use are read from products-v5. */
   val productFields: String = env("ES_PRODUCT_FIELDS",

@@ -1,0 +1,36 @@
+
+# SBT build files
+target/
+project/target/
+project/project/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# Scala tools
+.bsp/
+.metals/
+
+# Java
+*.class
+*.log
+hs_err_pid*
+
+# Spark
+spark-warehouse/
+derby.log
+metastore_db/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+
+data/

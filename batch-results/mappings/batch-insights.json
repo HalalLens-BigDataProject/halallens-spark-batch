@@ -1,0 +1,12 @@
+{"mappings":{"dynamic":"strict","properties":{
+"analysis":{"type":"keyword"},"computed_at":{"type":"date"},"source_index":{"type":"keyword"},
+"total_products":{"type":"integer"},"rank":{"type":"integer"},
+"brand":{"type":"keyword"},"country":{"type":"keyword"},"country_label":{"type":"keyword"},
+"product_count":{"type":"integer"},"halal_count":{"type":"integer"},"haram_count":{"type":"integer"},
+"mushbooh_count":{"type":"integer"},"needs_verification_count":{"type":"integer"},"risk_count":{"type":"integer"},
+"risk_percentage":{"type":"float"},"halal_percentage":{"type":"float"},
+"classification":{"type":"keyword"},"ingredient":{"type":"keyword"},"ingredient_products":{"type":"integer"},
+"product_percentage":{"type":"float"},"kind":{"type":"keyword"},"origin":{"type":"keyword"},
+"mentions":{"type":"integer"},"origin_products":{"type":"integer"},"distinct_ingredients":{"type":"integer"},
+"mention_percentage":{"type":"float"},"haram_products":{"type":"integer"}
+}}}
