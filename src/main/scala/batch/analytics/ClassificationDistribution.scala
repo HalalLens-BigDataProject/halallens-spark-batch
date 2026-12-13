@@ -6,7 +6,7 @@ import org.apache.spark.sql.functions._
 
 object ClassificationDistribution {
 
-  def classify(products:DataFrame):DataFrame={
+  def analyze(products:DataFrame):DataFrame={
     import products.sparkSession.implicits._
 
     val totalProducts=products.count()
