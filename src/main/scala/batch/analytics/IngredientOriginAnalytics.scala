@@ -1,4 +1,3 @@
-
 package batch.analytics
 
 import org.apache.spark.sql.DataFrame
@@ -7,62 +6,69 @@ import org.apache.spark.sql.functions._
 
 object IngredientOriginAnalytics {
 
-  // Get HARAM and SUSPECT ingredients
-  private def flaggedIngredients(products: DataFrame): DataFrame = {
+  // One kind of flagged ingredient (haram or suspect), one row per product + ingredient
+  private def ingredientsOf(products: DataFrame, column: String, kind: String): DataFrame = {
     import products.sparkSession.implicits._
 
-    val haram = products.select(
-      $"barcode", $"countries_tags", explode($"ingredients_haram").as("name")
-    ).withColumn("kind", lit("haram"))
-
-    val suspect = products.select(
-      $"barcode", $"countries_tags", explode($"ingredients_suspect").as("name")
-    ).withColumn("kind", lit("suspect"))
-
-    haram.unionByName(suspect)
+    products
+      .select($"barcode", $"countries_tags", explode(array_distinct(col(column))).as("name"))
       .withColumn("name", lower(trim($"name")))
       .filter($"name".isNotNull && $"name" =!= "")
-      .dropDuplicates("barcode", "kind", "name")
+      .withColumn("kind", lit(kind))
   }
 
-  // Get ingredient origins from knowledge base
+  // HARAM and SUSPECT ingredients
+  private def flaggedIngredients(products: DataFrame): DataFrame =
+    ingredientsOf(products, "ingredients_haram", "haram")
+      .unionByName(ingredientsOf(products, "ingredients_suspect", "suspect"))
+      .dropDuplicates("barcode", "kind", "name")
+
+  // Ingredient origins from the knowledge base (small: broadcast it to every task)
   private def origins(knowledgeBase: DataFrame): DataFrame = {
     import knowledgeBase.sparkSession.implicits._
 
-    knowledgeBase.select(
-      lower(trim($"ingredient_name")).as("name"), coalesce($"origin", lit("unknown")).as("origin")
-    ).dropDuplicates("name")
+    broadcast(
+      knowledgeBase.select(
+        lower(trim($"ingredient_name")).as("name"),
+        coalesce($"origin", lit("unknown")).as("origin")
+      ).dropDuplicates("name")
+    )
   }
+
+  private def withOrigin(ingredients: DataFrame, knowledgeBase: DataFrame): DataFrame =
+    ingredients
+      .join(origins(knowledgeBase), Seq("name"), "left")
+      .withColumn("origin", coalesce(col("origin"), lit("not in knowledge base")))
 
   // Count ingredients by origin
   def byOrigin(products: DataFrame, knowledgeBase: DataFrame): DataFrame = {
     import products.sparkSession.implicits._
 
-    val data = flaggedIngredients(products)
-      .join(origins(knowledgeBase), Seq("name"), "left")
-      .withColumn("origin", coalesce($"origin", lit("not in knowledge base")))
-
-    data
+    withOrigin(flaggedIngredients(products), knowledgeBase)
       .groupBy("kind", "origin")
       .agg(
         count("*").as("mentions"),
         countDistinct("barcode").as("products"),
         countDistinct("name").as("distinct_ingredients")
       )
-      .withColumn("mention_percentage", round($"mentions" * 100.0 / sum("mentions").over(Window.partitionBy("kind")), 2))
+      .withColumn("mention_percentage",
+        round($"mentions" * 100.0 / sum("mentions").over(Window.partitionBy("kind")), 2))
       .orderBy($"kind", desc("mentions"))
   }
 
-  // Show HARAM ingredient origins in top countries
+  // HARAM ingredient origins in the top countries
   def haramOriginByCountry(products: DataFrame, knowledgeBase: DataFrame, topCountries: Int = 10): DataFrame = {
     import products.sparkSession.implicits._
 
-    val data = flaggedIngredients(products)
-      .filter($"kind" === "haram")
-      .join(origins(knowledgeBase), Seq("name"), "left")
-      .withColumn("origin", coalesce($"origin", lit("not in knowledge base")))
-      .select($"barcode", $"origin", explode($"countries_tags").as("country"))
+    // Only haram is needed here: no suspect explode, no union
+    val haram = ingredientsOf(products, "ingredients_haram", "haram")
+      .dropDuplicates("barcode", "name")
+
+    val data = withOrigin(haram, knowledgeBase)
+      .select($"barcode", $"origin", explode(array_distinct($"countries_tags")).as("country"))
+      .withColumn("country", trim($"country"))
       .filter($"country".isNotNull && $"country" =!= "")
+      .cache() // used twice: top countries + pivot
 
     val topCountriesData = data
       .groupBy("country")
@@ -71,7 +77,7 @@ object IngredientOriginAnalytics {
       .limit(topCountries)
 
     data
-      .join(topCountriesData, Seq("country"))
+      .join(broadcast(topCountriesData), Seq("country"))
       .groupBy("country", "haram_products")
       .pivot("origin")
       .agg(countDistinct("barcode"))

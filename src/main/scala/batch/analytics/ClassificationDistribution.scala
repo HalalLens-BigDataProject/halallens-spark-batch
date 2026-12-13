@@ -6,10 +6,8 @@ import org.apache.spark.sql.functions._
 
 object ClassificationDistribution {
 
-  def analyze(products:DataFrame):DataFrame={
+  def analyze(products:DataFrame, totalProducts: Long):DataFrame={
     import products.sparkSession.implicits._
-
-    val totalProducts=products.count()
 
     val productClassification=products.groupBy("halal_status")
       .agg(count("*").as("product_count"))

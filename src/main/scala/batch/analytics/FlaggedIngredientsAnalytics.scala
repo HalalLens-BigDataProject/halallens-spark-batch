@@ -7,7 +7,7 @@ import org.apache.spark.sql.functions._
 
 object FlaggedIngredientsAnalytics {
 
-  def analyze(products:DataFrame, topN: Int = 5):DataFrame={
+  def analyze(products:DataFrame,totalProducts: Long, topN: Int = 5):DataFrame={
     import products.sparkSession.implicits._
 
     val perProduct=products
@@ -27,7 +27,7 @@ object FlaggedIngredientsAnalytics {
       .agg(count("*").as("product_count"))
       .withColumn("rank", row_number().over(ranking))
       .filter($"rank" <= topN)
-      .withColumn("product_percentage", round($"product_count" * 100.0 / 100000, 2))
+      .withColumn("product_percentage", round($"product_count" * 100.0 / totalProducts, 2))
       .orderBy(asc("classification"), asc("rank"))
 
   }
